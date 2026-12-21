@@ -38,8 +38,13 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface fun getCredits(): Int = Repo.credits(this@MainActivity)
+        @JavascriptInterface fun getPhoneNumber(): String = getSharedPreferences("rf", MODE_PRIVATE).getString("phone", "") ?: ""
+        @JavascriptInterface fun abrirPainelAdmin() { runOnUiThread { startActivity(Intent(this@MainActivity, AdminActivity::class.java)) } }
         @JavascriptInterface fun setCredits(n: Int) { Repo.setCredits(this@MainActivity, n) }
         @JavascriptInterface fun capturar() { runOnUiThread { start() } }
+        @JavascriptInterface fun abrir(u: String) { runOnUiThread {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) }
+            catch (e: Exception) { Toast.makeText(this@MainActivity, "Não foi possível abrir", Toast.LENGTH_SHORT).show() } } }
         @JavascriptInterface fun escanear() { runOnUiThread { scan() } }
         @JavascriptInterface fun salvarCsv(nome: String, txt: String) { runOnUiThread { salvar(nome, txt) } }
     }

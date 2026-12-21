@@ -1,0 +1,26 @@
+ROT A FÁCIL — PACOTE ATUALIZADO
+
+O que foi alterado no código:
+- Login exclusivamente por autenticação Firebase Phone/SMS (sem Google e sem modo de teste).
+- Removido o crédito inicial de 7 créditos e qualquer bônus automático.
+- Registro de cada telefone na coleção Firestore `sms`, com UID e datas de cadastro/último acesso.
+- Saudação da tela inicial usa o número de telefone autenticado.
+- Adicionar Créditos abre uma solicitação por WhatsApp para o contato de suporte configurado no app, com o texto: “Gostaria de fazer uma recarga de X créditos”.
+- Tutorial em vez de “Tutoriais em Vídeo”.
+- Painel corporativo ampliado com edição local de título/mensagem e atalho para lista de telefones.
+- Tela administrativa Android com consulta dos números cadastrados e gestão básica de códigos/créditos locais.
+
+CONFIGURAÇÃO OBRIGATÓRIA DO FIREBASE
+1. Abra o projeto no Firebase Console e adicione o app Android com applicationId `com.rotafacil.app`.
+2. Ative Authentication > Sign-in method > Phone.
+3. Baixe o `google-services.json` e coloque em `app/google-services.json`.
+4. Ative Cloud Firestore.
+5. Publique as regras de `firestore.rules` incluídas no projeto.
+6. Para a consulta de TODOS os telefones no painel, o usuário administrador precisa receber custom claim `admin: true` por um ambiente confiável (Firebase Admin SDK/Cloud Functions). Nunca distribua credenciais administrativas no APK.
+
+IMPORTANTE
+- O arquivo google-services.json não estava presente no ZIP enviado; portanto, o Firebase real não pôde ser conectado nem testado nesta edição.
+- O telefone de suporte para solicitações de recarga foi mantido como o WhatsApp já existente no projeto (55 81 98876-0165). Altere se esse não for o contato desejado.
+- A tela de edição do painel nesta entrega salva as preferências no aparelho administrador; publicar configurações para todos os usuários exige backend remoto com autorização de administrador.
+- Créditos e códigos já existentes no projeto continuam usando armazenamento local/HMAC no cliente. Para operação comercial segura, migre saldo, emissão e resgate para Cloud Functions/servidor; não confie em créditos locais nem em PIN embutido no APK.
+- O ZIP contém o projeto-fonte Android. Não foi possível gerar/validar APK neste ambiente porque o pacote enviado não inclui o Gradle Wrapper completo (gradle-wrapper.jar) nem o `google-services.json` do Firebase.

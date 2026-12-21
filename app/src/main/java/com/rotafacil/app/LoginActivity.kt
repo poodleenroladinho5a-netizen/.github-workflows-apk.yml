@@ -4,124 +4,100 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.view.View
 import android.widget.*
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.*
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.concurrent.TimeUnit
 
-/** Entrada: Google -> SMS -> bônus único por número de telefone. */
+/** Autenticação exclusivamente por SMS. Não existe bônus nem modo de teste grátis. */
 class LoginActivity : Activity() {
     private lateinit var box: LinearLayout
-    private var vid: String? = null
-    private var ok = false
+    private var verificationId: String? = null
+    private var phone: String = ""
     private val auth get() = FirebaseAuth.getInstance()
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        ok = FirebaseApp.getApps(this).isNotEmpty()
-        val d = resources.displayMetrics.density
-        box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((28*d).toInt(), (90*d).toInt(), (28*d).toInt(), (24*d).toInt()) }
-        setContentView(box)
-        val u = if (ok) auth.currentUser else null
-        when {
-            u?.phoneNumber != null -> entrar()
-            u != null -> telaTelefone()
-            else -> telaInicial()
+        box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(28, 90, 28, 24)
         }
+        setContentView(box)
+        if (FirebaseApp.getApps(this).isEmpty()) {
+            telaErro("Firebase não configurado. Adicione o arquivo google-services.json do seu projeto.")
+            return
+        }
+        val current = auth.currentUser
+        if (current?.phoneNumber != null) registrarEEntrar(current.phoneNumber!!)
+        else telaTelefone()
     }
 
     private fun titulo(t: String, s: String) {
-        box.addView(TextView(this).apply { text = t; textSize = 28f; setTextColor(Color.parseColor("#1F3A5F")) })
-        box.addView(TextView(this).apply { text = s; textSize = 16f; setPadding(0, 12, 0, 24) })
+        box.addView(TextView(this).apply { text=t; textSize=27f; setTextColor(Color.rgb(31,58,95)) })
+        box.addView(TextView(this).apply { text=s; textSize=16f; setPadding(0,12,0,24) })
     }
-    private fun botao(t: String, cor: String, f: () -> Unit) = Button(this).apply {
-        text = t; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor(cor)); setOnClickListener { f() } }
-        .also { box.addView(it, LinearLayout.LayoutParams(-1, 150).apply { topMargin = 24 }) }
-    private fun msg(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
-
-    private fun telaInicial() {
-        box.removeAllViews(); titulo("Rota Fácil", "Entre com sua conta Google para começar.")
-        if (!ok) {
-            titulo("", "Firebase não configurado (falta o google-services.json). Modo de teste.")
-            botao("ENTRAR SEM LOGIN (TESTE)", "#1F3A5F") {
-                val p = getSharedPreferences("rf", MODE_PRIVATE)
-                if (!p.getBoolean("teste", false)) { p.edit().putBoolean("teste", true).apply(); Repo.setCredits(this, Repo.credits(this) + 7) }
-                entrar() }
-            return
-        }
-        botao("ENTRAR COM GOOGLE", "#FB8C00") { google() }
+    private fun botao(t: String, f: () -> Unit) {
+        box.addView(Button(this).apply { text=t; setTextColor(Color.WHITE); setBackgroundColor(Color.rgb(251,140,0)); setOnClickListener { f() } }, LinearLayout.LayoutParams(-1,150).apply { topMargin=20 })
     }
+    private fun msg(t: String) = Toast.makeText(this,t,Toast.LENGTH_LONG).show()
 
-    private fun google() {
-        val id = resources.getIdentifier("default_web_client_id", "string", packageName)
-        val opt = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestIdToken(getString(id)).requestEmail().build()
-        val c = GoogleSignIn.getClient(this, opt)
-        c.signOut().addOnCompleteListener { startActivityForResult(c.signInIntent, 7) }
-    }
-
-    override fun onActivityResult(r: Int, res: Int, d: Intent?) {
-        super.onActivityResult(r, res, d)
-        if (r != 7) return
-        try {
-            val acc = GoogleSignIn.getSignedInAccountFromIntent(d).getResult(ApiException::class.java)
-            auth.signInWithCredential(GoogleAuthProvider.getCredential(acc.idToken, null))
-                .addOnSuccessListener { val ph = auth.currentUser?.phoneNumber; if (ph != null) bonus(ph) else telaTelefone() }
-                .addOnFailureListener { msg("Falha no login: ${it.message}") }
-        } catch (e: Exception) { msg("Login cancelado") }
-    }
-
+    private fun telaErro(s: String) { box.removeAllViews(); titulo("Rota Fácil",s) }
     private fun telaTelefone() {
-        box.removeAllViews(); titulo("Verificar celular", "Vamos enviar um código por SMS. Use o formato +55 DDD número, sem espaços.")
-        val et = EditText(this).apply { hint = "+5511999999999"; inputType = 3; isSingleLine = true }
+        box.removeAllViews(); titulo("Entrar com SMS", "Informe seu telefone com código do país. Exemplo: +5581999999999")
+        val et=EditText(this).apply { hint="+5581999999999"; inputType=3; isSingleLine=true }
         box.addView(et)
-        botao("ENVIAR CÓDIGO POR SMS", "#FB8C00") {
-            val n = et.text.toString().trim()
-            if (!n.startsWith("+") || n.length < 12) return@botao msg("Digite no formato +5511999999999")
-            val o = PhoneAuthOptions.newBuilder(auth).setPhoneNumber(n).setTimeout(60L, TimeUnit.SECONDS).setActivity(this)
-                .setCallbacks(object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-                    override fun onVerificationCompleted(c: PhoneAuthCredential) { vincular(c) }
-                    override fun onVerificationFailed(e: FirebaseException) { msg("Erro ao enviar SMS: ${e.message}") }
-                    override fun onCodeSent(id: String, t: PhoneAuthProvider.ForceResendingToken) { vid = id; telaCodigo() }
+        botao("ENVIAR CÓDIGO POR SMS") {
+            phone=et.text.toString().trim()
+            if (!phone.startsWith("+") || phone.length !in 12..16) return@botao msg("Informe o telefone no formato +55DDDNUMERO")
+            val options=PhoneAuthOptions.newBuilder(auth).setPhoneNumber(phone).setTimeout(60L,TimeUnit.SECONDS).setActivity(this)
+                .setCallbacks(object: PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+                    override fun onVerificationCompleted(credential: PhoneAuthCredential) { autenticar(credential) }
+                    override fun onVerificationFailed(e: FirebaseException) { msg("Não foi possível enviar o SMS: ${e.localizedMessage}") }
+                    override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) { verificationId=id; telaCodigo() }
                 }).build()
-            PhoneAuthProvider.verifyPhoneNumber(o)
+            PhoneAuthProvider.verifyPhoneNumber(options)
         }
     }
-
     private fun telaCodigo() {
-        box.removeAllViews(); titulo("Digite o código", "Enviamos um SMS com 6 dígitos.")
-        val et = EditText(this).apply { hint = "000000"; inputType = 2; isSingleLine = true }
-        box.addView(et)
-        botao("CONFIRMAR", "#FB8C00") { vincular(PhoneAuthProvider.getCredential(vid ?: "", et.text.toString().trim())) }
+        box.removeAllViews(); titulo("Confirme seu telefone", "Digite o código de 6 dígitos recebido por SMS.")
+        val et=EditText(this).apply { hint="000000"; inputType=2; isSingleLine=true }; box.addView(et)
+        botao("CONFIRMAR E ENTRAR") {
+            val code=et.text.toString().trim()
+            if (code.length!=6) return@botao msg("Digite os 6 números do SMS")
+            autenticar(PhoneAuthProvider.getCredential(verificationId ?: return@botao msg("Solicite outro SMS"),code))
+        }
     }
-
-    private fun vincular(c: PhoneAuthCredential) {
-        val u = auth.currentUser ?: return telaInicial()
-        u.linkWithCredential(c)
-            .addOnSuccessListener { bonus(it.user?.phoneNumber ?: "") }
-            .addOnFailureListener { e ->
-                if (e is FirebaseAuthUserCollisionException) { msg("Este número já está cadastrado em outra conta."); auth.signOut(); telaInicial() }
-                else msg("Código inválido: ${e.message}")
-            }
+    private fun autenticar(credential: PhoneAuthCredential) {
+        val task=if (auth.currentUser==null) auth.signInWithCredential(credential) else auth.currentUser!!.linkWithCredential(credential)
+        task.addOnSuccessListener { result ->
+            val number=result.user?.phoneNumber ?: phone
+            registrarEEntrar(number)
+        }.addOnFailureListener { e ->
+            if (e is FirebaseAuthUserCollisionException) {
+                auth.signOut()
+                auth.signInWithCredential(credential).addOnSuccessListener { registrarEEntrar(it.user?.phoneNumber ?: phone) }
+                    .addOnFailureListener { msg("Falha na autenticação: ${it.localizedMessage}") }
+            } else msg("Código inválido ou falha no login: ${e.localizedMessage}")
+        }
     }
-
-    /** Só um bônus por número: o documento bonus/{telefone} só pode ser criado uma vez. */
-    private fun bonus(fone: String) {
-        if (fone.isEmpty()) return telaTelefone()
-        val db = FirebaseFirestore.getInstance(); val ref = db.collection("bonus").document(fone)
-        db.runTransaction { t ->
-            if (t.get(ref).exists()) false
-            else { t.set(ref, mapOf("uid" to auth.currentUser!!.uid, "email" to auth.currentUser!!.email, "em" to System.currentTimeMillis())); true }
-        }.addOnSuccessListener { novo ->
-            if (novo) { Repo.setCredits(this, Repo.credits(this) + 7); msg("Bônus de 7 créditos liberado!") } else msg("O bônus já foi usado neste número.")
-            entrar()
-        }.addOnFailureListener { msg("Sem conexão para liberar o bônus: ${it.message}"); entrar() }
+    /** A lista SMS registra cada telefone uma única vez; nenhum crédito gratuito é concedido. */
+    private fun registrarEEntrar(number: String) {
+        val user=auth.currentUser ?: return telaTelefone()
+        val db=FirebaseFirestore.getInstance()
+        val doc=db.collection("sms").document(number)
+        db.runTransaction { tr ->
+            val old=tr.get(doc)
+            val data=hashMapOf<String,Any>("phone" to number,"uid" to user.uid,"lastLoginAt" to System.currentTimeMillis())
+            if (!old.exists()) data["createdAt"]=System.currentTimeMillis()
+            tr.set(doc,data,com.google.firebase.firestore.SetOptions.merge())
+            null
+        }.addOnSuccessListener { entrar(number) }
+            .addOnFailureListener { msg("Não foi possível registrar o telefone. Verifique sua conexão e tente novamente.") }
     }
-
-    private fun entrar() { startActivity(Intent(this, MainActivity::class.java)); finish() }
+    private fun entrar(number: String) {
+        getSharedPreferences("rf",MODE_PRIVATE).edit().putString("phone",number).apply()
+        startActivity(Intent(this,MainActivity::class.java)); finish()
+    }
 }

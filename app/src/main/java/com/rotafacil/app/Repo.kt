@@ -14,6 +14,14 @@ object Repo {
     private val cepRx = Regex("\\b\\d{5}-?\\d{3}\\b")
     private val idRx = Regex("\\b[A-Z]{1,2}-\\d{1,4}\\b")
     private val compRx = Regex("(?i)^(condom[ií]nio|edif[ií]cio|edf|pr[eé]dio|apto?|apartamento|bloco|casa|conjunto|sala|loja|ref)\\b")
+    private val endA = Regex("^(.*?),\\s*(\\d+[A-Za-z]?|s/?n)\\b.*$", RegexOption.IGNORE_CASE)
+    private val endB = Regex("^(.*\\D)[\\s-]+(\\d+[A-Za-z]?)$")
+    /** Deixa sempre no padrão "Rua Nome, 123" (só rua e número). */
+    fun normaliza(x: String): String {
+        val t = x.trim().replace(Regex("\\s+"), " ")
+        val m = endA.find(t) ?: endB.find(t) ?: return t
+        return m.groupValues[1].trim().trimEnd(',', '-', ' ') + ", " + m.groupValues[2].uppercase()
+    }
     private fun key(t: String) = t.lowercase().replace(Regex("[^a-z0-9]"), "")
 
     /** Recebe as linhas de UMA captura (de cima para baixo). Cada endereço junta o CEP, o ID e o complemento que vêm logo abaixo dele. */
@@ -29,7 +37,7 @@ object Repo {
         }
         for (raw in lines) {
             val t = raw.trim().replace(Regex("\\s+"), " ")
-            if (rx.matches(t)) { flush(); cur = Entrega(t); continue }
+            if (rx.matches(t)) { flush(); cur = Entrega(normaliza(t)); continue }
             val c = cur ?: continue
             cepRx.find(t)?.let { if (c.cep.isEmpty()) c.cep = it.value.replace("-", "") }
             idRx.find(t)?.let { if (c.id.isEmpty()) c.id = it.value }
