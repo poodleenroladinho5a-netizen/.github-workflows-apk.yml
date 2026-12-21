@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Rota Fácil</title>
+<meta name="claude:search" content="Aplicativo de logística para entregadores: mapeia uma lista de endereços em rota organizada, faz bipagem de pacotes com a câmera e guarda histórico de rotas. Abas Home, Rotas, Bipagem e Perfil, azul-marinho e laranja.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--navy:#1f3a5f;--or:#fb8c00;--bg:#fbf5fd;--card:#fff;--tx:#1f3a5f;--mut:#7a8190;--soft:#f3f4f6;--ok:#2e9e5b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14161d;--card:#1e222c;--tx:#e8ecf4;--mut:#9aa3b5;--soft:#2a2f3b}}
+:root[data-theme=dark]{--bg:#14161d;--card:#1e222c;--tx:#e8ecf4;--mut:#9aa3b5;--soft:#2a2f3b}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--tx);font:18px/1.4 Roboto,system-ui,sans-serif;display:flex;justify-content:center}
+#app{--s:.833;position:fixed;left:0;top:0;width:calc(100vw / var(--s));height:calc(100dvh / var(--s));transform:scale(var(--s));transform-origin:0 0;display:flex;flex-direction:column}
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:28px 22px 140px}
+h1{font-size:32px;margin:0 0 2px}h2{font-size:23px;margin:0 0 10px}.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
+.hero{background:var(--navy);color:#fff;border-radius:26px;padding:24px}
+.guide{border:2px solid var(--or)}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:19px;font-weight:700;font-size:19px;font-family:inherit;background:var(--or);color:#fff;margin-top:12px;cursor:pointer}
+.btn.out{background:none;border:2px solid var(--navy);color:var(--tx)}.btn.red{background:none;border:2px solid #c62828;color:#c62828}
+.top{display:flex;justify-content:space-between;align-items:center}
+.av{width:64px;height:64px;border-radius:50%;background:#689f38;color:#fff;display:grid;place-items:center;font-size:28px}
+.big{font-size:58px;font-weight:700}
+nav{position:absolute;z-index:4;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -2px 10px #0002;display:grid;grid-template-columns:1fr 1fr 104px 1fr 1fr;padding-bottom:env(safe-area-inset-bottom,0px);height:calc(96px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;border:0;color:var(--mut);font-size:16px;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav button svg{width:34px;height:34px;fill:currentColor}nav button.on{color:var(--or)}
+nav button.on span.pill{background:#e8def8}nav .pill{padding:4px 18px;border-radius:14px;display:flex}
+#fab{position:absolute;z-index:6;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:92px;height:92px;border-radius:50%;border:0;background:var(--or);color:#fff;font-size:54px;line-height:1;box-shadow:0 6px 14px #0004;cursor:pointer}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:24px;z-index:9}.modal.on{display:flex}
+.sheet{background:var(--card);border-radius:28px;padding:26px;width:100%;max-width:420px;max-height:90%;overflow:auto}
+.opt{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:22px;padding:16px;margin-top:14px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--tx);font:inherit}
+.opt b{display:block;font-size:19px}.opt small{color:var(--mut);font-size:16px}.ic{width:56px;height:56px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--or);font-size:26px}
+.row{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;font-weight:700;cursor:pointer;border:0;width:100%;color:var(--tx);font-size:17px;text-align:left}
+textarea,input[type=text]{width:100%;border:1px solid var(--soft);background:var(--soft);color:var(--tx);border-radius:14px;padding:12px;font:inherit}
+textarea{min-height:140px}
+.stop{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--soft)}
+.n{min-width:30px;height:30px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font-weight:700}
+.n.ok{background:var(--ok)}.bar{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.back{background:none;border:0;color:var(--tx);font-size:26px;cursor:pointer;padding:0 8px 0 0}
+video{width:100%;border-radius:16px;background:#000;margin-top:10px}
+#toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:20px;display:none;z-index:20}
+</style></head><body><div id="app"><main id="v"></main>
+<button id="fab" aria-label="Novo">+</button>
+<nav id="nav"></nav></div>
+<div class="modal" id="m"><div class="sheet" id="ms"></div></div><div id="toast"></div>
+<script>
+const I={home:'<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>',map:'<path d="M20.5 3l-.2.1L15 5.1 9 3 3.4 4.9a.5.5 0 00-.4.5V20.5a.5.5 0 00.5.5l.2-.1L9 18.9l6 2.1 5.6-1.9a.5.5 0 00.4-.5V3.5a.5.5 0 00-.5-.5z"/>',qr:'<path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z"/>',user:'<path d="M12 12a4 4 0 100-8 4 4 0 000 8zm0 2c-4 0-8 2-8 4v2h16v-2c0-2-4-4-8-4z"/>'};
+let S={credits:7,routes:[],hist:[],name:'Robson',email:'',gen:[],used:[],adm:false,session:null,tab:'home',sub:null};
+try{const x=localStorage.getItem('rf');if(x)S=Object.assign(S,JSON.parse(x),{session:null,sub:null,tab:'home'})}catch(e){}
+if(window.Android){try{S.credits=Android.getCredits()}catch(e){}}
+const save=()=>{if(window.Android){try{Android.setCredits(S.credits)}catch(e){}}try{localStorage.setItem('rf',JSON.stringify({credits:S.credits,routes:S.routes,hist:S.hist,name:S.name,email:S.email,gen:S.gen,used:S.used}))}catch(e){}};
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2400)}
+function modal(h){$('ms').innerHTML=h;$('m').classList.add('on')}function closeM(){$('m').classList.remove('on')}
+$('m').onclick=e=>{if(e.target.id=='m')closeM()};
+function go(t,s){S.tab=t;S.sub=s||null;render()}
+$('fab').onclick=()=>modal(`<h2>O que deseja fazer?</h2>
+<button class="opt" onclick="closeM();go('rotas','mapear')"><span class="ic">🗺</span><span><b>Mapear Endereços</b><small>Gasta 1 crédito</small></span></button>
+<button class="opt" onclick="closeM();go('bip')"><span class="ic">▦</span><span><b>Escanear Pacotes</b><small>Gratuito e Ilimitado</small></span></button>`);
+function nav(){$('nav').innerHTML=[['home','Home','home'],['rotas','Rotas','map'],['x'],['bip','Bipagem','qr'],['perfil','Perfil','user']].map(a=>a[0]=='x'?'<span></span>':`<button class="${S.tab==a[0]?'on':''}" onclick="go('${a[0]}')"><span class="pill"><svg viewBox="0 0 24 24">${I[a[2]]}</svg></span>${a[1]}</button>`).join('')}
+function head(t,back){return `<div class="top" style="margin-bottom:16px"><h1 style="font-size:24px">${back?`<button class="back" onclick="go('${back[0]}'${back[1]?`,'${back[1]}'`:''})">←</button>`:''}${t}</h1></div>`}
+const V={
+home:()=>`<div class="top"><div><h1>Olá, ${S.name}!</h1><p class="sub">Pronto para acelerar?</p></div><div class="av">${S.name[0]}</div></div>
+<div class="hero" style="margin:14px 0 18px"><b style="font-size:22px">🚀 Bem-vindo!</b><p style="margin:8px 0 0;opacity:.9">Toque no botão (+) para começar.</p></div>
+<div class="card guide"><h2>Como fazer sua 1ª rota</h2><ol style="padding-left:20px;margin:0"><li>Toque no botão laranja abaixo.</li><li>Cole os endereços da sua transportadora (Shopee, ML, etc.).</li><li>Confira a rota gerada e baixe a planilha.</li></ol>
+<button class="btn" onclick="go('rotas','mapear')">MAPEAR MINHA PRIMEIRA ROTA</button><button class="btn out" onclick="go('perfil','tut')">▶ Assistir vídeo rápido (1 min)</button></div>
+<div class="card"><span class="sub">Seus Créditos</span><div class="big">${S.credits}</div><button class="btn" onclick="go('perfil','extrato')">Adicionar Créditos</button></div>`,
+rotas:()=>S.sub=='mapear'?mapear():S.sub=='rota'?rota():`<h1>Histórico e Backups</h1><p class="sub">Baixe planilhas de rotas geradas anteriormente</p>`+(S.routes.length?S.routes.map((r,i)=>`<button class="row" onclick="S.cur=${i};go('rotas','rota')"><div style="flex:1">${r.nome}<div class="sub" style="margin:0;font-weight:400">${r.stops.length} paradas</div></div>›</button>`).join(''):`<p class="sub" style="text-align:center;margin-top:30vh">Nenhuma rota registrada.</p>`),
+bip:()=>S.session?bipar():`<div style="text-align:center;padding-top:14vh"><div class="ic" style="width:110px;height:110px;margin:auto;background:var(--soft);font-size:50px">👥</div><h1 style="margin-top:28px">Sessão de Bipagem</h1><p class="sub">Cole a lista de códigos para começar a bipar os pacotes da sua rota.</p>
+<button class="btn" onclick="newBip()">+ NOVA BIPAGEM</button><button class="btn out" onclick="joinB2B()">ENTRAR EM SALA B2B EXISTENTE</button></div>`,
+perfil:()=>S.sub?SUB[S.sub]():`<div style="background:var(--navy);color:#fff;border-radius:0 0 40px 40px;margin:-24px -20px 20px;padding:40px 20px 30px;text-align:center"><div class="av" style="width:100px;height:100px;font-size:50px;margin:auto">${S.name[0]}</div><h1 style="margin-top:14px">${S.name}</h1><div style="opacity:.8">${S.email||'sem e-mail'}</div></div>
+${[['⚙','Configurações','cfg'],['$','Extrato e Recargas','extrato'],['▶','Tutoriais','tut'],['?','Central de Ajuda','ajuda'],['🏢','Painel corporativo','admin']].map(r=>`<button class="row" onclick="go('perfil','${r[2]}')"><span class="ic" style="width:44px;height:44px;background:var(--soft);color:var(--tx)">${r[0]}</span><span style="flex:1">${r[1]}</span>›</button>`).join('')}
+<hr style="border:0;border-top:1px solid var(--soft);margin:18px 0">
+<button class="row" onclick="toast('Defina o número de suporte em Configurações')"><span class="ic" style="width:44px;height:44px;background:var(--soft);color:var(--tx)">☎</span><span style="flex:1">Suporte via WhatsApp</span>›</button>
+<button class="row" onclick="toast('Defina o e-mail de suporte em Configurações')"><span class="ic" style="width:44px;height:44px;background:var(--soft);color:var(--tx)">✉</span><span style="flex:1">Enviar E-mail</span>›</button>
+<button class="btn red" onclick="if(confirm('Sair e apagar dados deste aparelho?')){localStorage.removeItem('rf');location.reload()}">SAIR DA CONTA</button>`};
+function mapear(){return head('Mapear Endereços',['rotas'])+`<p class="sub">Cole um endereço por linha (rua, número, bairro). Gera a rota ordenada por rua e número. Custa 1 crédito — você tem ${S.credits}.</p><input type="text" id="rn" placeholder="Nome da rota (opcional)" style="margin-bottom:10px">${window.Android?'<button class="btn out" onclick="Android.capturar()">📲 CAPTURAR DA TELA (como no vídeo)</button>':''}<textarea id="ad" placeholder="Rua das Flores, 120, Centro&#10;Av. Brasil 45 - Jardim Sul"></textarea><button class="btn" onclick="gerar()">GERAR ROTA (1 crédito)</button>`}
+function gerar(){const L=$('ad').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!L.length)return toast('Cole ao menos um endereço');if(S.credits<1){toast('Sem créditos');return go('perfil','extrato')}
+const P=L.map(t=>{const m=t.match(/\d+/);return{t,...((window.META||{})[t]||{}),rua:t.replace(/[\d,\-].*$/,'').trim().toLowerCase(),num:m?+m[0]:null,ok:!!m}}).sort((a,b)=>a.rua.localeCompare(b.rua)||(a.num??1e9)-(b.num??1e9));
+S.credits--;S.routes.unshift({nome:$('rn').value||'Rota '+new Date().toLocaleDateString('pt-BR'),stops:P});S.hist.unshift('Rota gerada: -1 crédito');S.cur=0;save();go('rotas','rota')}
+function rota(){const r=S.routes[S.cur];return head(r.nome,['rotas'])+`<div class="card">${r.stops.map((s,i)=>`<div class="stop"><div class="n">${i+1}</div><div style="flex:1">${s.t}${s.ok?'':'<div style="color:#c62828;font-size:14px">Sem número: confira antes de sair</div>'}</div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.t)}" target="_blank" style="text-decoration:none">📍</a></div>`).join('')}</div><button class="btn" onclick="csv()">BAIXAR CSV (SPOKE)</button><button class="btn out" onclick="S.routes.splice(S.cur,1);save();go('rotas')">Excluir rota</button>`}
+function csv(){const r=S.routes[S.cur];const q=v=>{v=(v==null?'':String(v));return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const rid=()=>Math.random().toString(36).slice(2,8).toUpperCase();const fix=t=>{const m=t.match(/^(.*\D)\s+(\d+)$/);return m&&!/,/.test(t)?m[1]+', '+m[2]:t};
+const L=['Endereco,Nome,Sobrenome,ID do Pacote,ID Secundario,Complemento,CEP,Cidade,Estado'].concat(r.stops.map(s=>[fix(s.t),'Não Informado','',s.id||'SEM_ID_'+rid(),'',s.comp||'',s.cep||'','',''].map(q).join(',')));
+const d=new Date(),p=n=>String(n).padStart(2,'0');const nome='rota_'+p(d.getDate())+p(d.getMonth()+1)+d.getFullYear()+'_'+p(d.getHours())+p(d.getMinutes())+'_'+rid().toLowerCase()+'.csv';const txt=L.join('\r\n')+'\r\n';
+if(window.Android){Android.salvarCsv(nome,txt);return}
+const b=new Blob([txt],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;a.click()}
+function newBip(){modal(`<h2>Nova bipagem</h2><p class="sub">Um código por linha.</p><textarea id="cd" placeholder="BR2501..."></textarea><button class="btn" onclick="startBip()">COMEÇAR</button>`)}
+function startBip(){const c=[...new Set($('cd').value.split('\n').map(s=>s.trim()).filter(Boolean))];if(!c.length)return toast('Cole os códigos');S.session={c,ok:[]};closeM();render()}
+function joinB2B(){modal(`<h2>Sala B2B</h2><input type="text" placeholder="Código da sala"><p class="sub">Salas compartilhadas precisam de um servidor online. Nesta versão a bipagem é individual.</p><button class="btn out" onclick="closeM()">Fechar</button>`)}
+let stream=null,tm=null;
+function bipar(){const s=S.session,p=Math.round(s.ok.length/s.c.length*100);return head('Bipagem',null)+`<div class="card"><b>${s.ok.length} de ${s.c.length} pacotes</b><div class="bar"><i style="width:${p}%"></i></div>
+<input type="text" id="bc" placeholder="Digite ou bipe o código" onkeydown="if(event.key=='Enter')bip(this.value)"><button class="btn" onclick="bip($('bc').value)">CONFERIR</button><button class="btn out" onclick="cam()">📷 USAR CÂMERA</button><video id="vd" playsinline muted style="display:none"></video></div>
+<div class="card">${s.c.map((c,i)=>`<div class="stop"><div class="n ${s.ok.includes(c)?'ok':''}">${s.ok.includes(c)?'✓':i+1}</div><div style="flex:1">${c}</div></div>`).join('')}</div><button class="btn out" onclick="stopCam();S.session=null;render()">Encerrar sessão</button>`}
+function bip(v){v=(v||'').trim();const s=S.session;if(!v)return;if(!s.c.includes(v))return toast('❌ Código fora da rota');if(s.ok.includes(v))return toast('Já bipado');s.ok.push(v);navigator.vibrate&&navigator.vibrate(60);const keep=!!stream;render();if(keep)cam(true);if(s.ok.length==s.c.length)toast('✅ Todos os pacotes conferidos!')}
+async function cam(re){if(window.Android){Android.escanear();return}if(!('BarcodeDetector' in window))return toast('Câmera/leitor não suportado neste navegador');try{stopCam();const vd=$('vd');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});vd.srcObject=stream;vd.style.display='block';await vd.play();const d=new BarcodeDetector();let last='';tm=setInterval(async()=>{try{const r=await d.detect(vd);if(r[0]&&r[0].rawValue!=last){last=r[0].rawValue;bip(last)}}catch(e){}},500)}catch(e){toast('Permissão da câmera negada')}}
+function stopCam(){clearInterval(tm);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+const AJ=[['O que é o app?','Assistente pessoal de logística: transforma a lista de paradas em uma rota organizada e oferece bipagem para conferir os pacotes.'],['Como funcionam os Créditos?','A bipagem é gratuita e ilimitada. Cada rota mapeada consome 1 crédito.'],['As rotas são à prova de falhas?','Não. Confira os endereços e o mapa antes de iniciar o trajeto.'],['Faltou o número em algum endereço','Edite o endereço na lista e gere a rota de novo, ou exclua o pacote.'],['Como cancelar a conta?','Basta desinstalar. Não há mensalidade, só créditos pré-pagos.']];
+const SECRET='troque-esta-chave-secreta',PIN='05078787';
+async function sign(id,n){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);const s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(id+':'+n));return [...new Uint8Array(s)].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().slice(0,10)}
+async function resgatar(raw){const p=(raw||'').trim().toUpperCase().split('-'),n=+p[2];if(p.length!=4||p[0]!='RF'||!(n>=1)||await sign(p[1],n)!=p[3]||S.used.includes(p[1]))return toast('Código inválido ou já usado');S.used.push(p[1]);S.credits+=n;S.hist.unshift('Código resgatado: +'+n+' créditos');save();toast('+'+n+' créditos!');render()}
+async function gerarCod(){const q=parseInt($('aq').value);if(!(q>=1&&q<=10000))return toast('Quantidade inválida');const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let id='';for(let i=0;i<6;i++)id+=a[Math.floor(Math.random()*a.length)];S.gen.unshift('RF-'+id+'-'+q+'-'+await sign(id,q));save();render()}
+function enviar(c){const t='Seu código de recarga: '+c+'. Abra o app e cole em Resgatar código.';if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{navigator.clipboard.writeText(c);toast('Código copiado')}catch(e){toast(c)}}}
+const SUB={admin:()=>!S.adm?head('Painel corporativo',['perfil'])+`<div class="card"><input type="text" id="pin" placeholder="PIN de administrador" inputmode="numeric"><button class="btn" onclick="if($('pin').value==PIN){S.adm=true;render()}else toast('PIN errado')">ENTRAR</button></div>`:head('Painel corporativo',['perfil'])+`<div class="card"><b>Seu saldo: ${S.credits} créditos</b><input type="text" id="aq" value="10" inputmode="numeric" style="margin-top:12px"><button class="btn out" onclick="const q=parseInt($('aq').value);if(q>=1){S.credits+=q;S.hist.unshift('Painel: +'+q+' créditos');save();toast('+'+q+' para você');render()}">ADICIONAR PARA MIM</button><button class="btn" onclick="gerarCod()">GERAR CÓDIGO PARA OUTRA PESSOA</button></div><div class="card"><b>Códigos gerados</b>${S.gen.map(c=>`<div class="stop" onclick="enviar('${c}')" style="cursor:pointer"><span style="flex:1">${c}</span>📤</div>`).join('')||'<p class="sub">Nenhum ainda.</p>'}</div>`,
+cfg:()=>head('Configurações',['perfil'])+`<div class="card"><label>Seu nome</label><input type="text" id="cn" value="${S.name}"><label style="display:block;margin-top:12px">E-mail</label><input type="text" id="ce" value="${S.email}"><button class="btn" onclick="S.name=$('cn').value||'Motorista';S.email=$('ce').value;save();toast('Salvo');go('perfil')">SALVAR</button></div><div class="card"><b>Tema</b><button class="btn out" onclick="document.documentElement.dataset.theme='light'">Claro</button><button class="btn out" onclick="document.documentElement.dataset.theme='dark'">Escuro</button></div>`,
+extrato:()=>head('Extrato e Recargas',['perfil'])+`<div class="card"><span class="sub">Saldo</span><div class="big">${S.credits}</div><input type="text" id="rc" placeholder="Código de recarga (RF-XXXXXX-10-XXXXXXXXXX)" style="margin-top:12px"><button class="btn" onclick="resgatar($('rc').value)">RESGATAR CÓDIGO</button></div><div class="card"><b>Movimentações</b>${S.hist.map(h=>`<div class="stop">${h}</div>`).join('')||'<p class="sub">Nada ainda.</p>'}</div>`,
+tut:()=>head('Tutoriais em Vídeo',['perfil'])+`<div class="card"><b>Como Mapear Endereços</b><p class="sub">Toque em + e escolha Mapear Endereços, cole a lista e gere a rota.</p></div><div class="card"><b>Como funciona a Bipagem?</b><p class="sub">Toque em Bipagem, cole os códigos e bipe cada pacote pela câmera ou digitando.</p></div>`,
+ajuda:()=>head('Central de Ajuda',['perfil'])+AJ.map((a,i)=>`<div class="card"><b>${i+1}. ${a[0]}</b><p style="margin:8px 0 0">${a[1]}</p></div>`).join('')};
+function render(){stopCam();nav();$('v').innerHTML=V[S.tab]();$('v').scrollTop=0}
+window.onEnderecos=a=>{window.META={};a.forEach(x=>{META[x.e]={id:x.id,comp:x.c,cep:x.cep}});S.tab='rotas';S.sub='mapear';render();$('ad').value=a.map(x=>x.e).join('\n');toast(a.length+' endereços capturados')};window.onCodigo=v=>bip(v);
+render();
+</script></body></html>

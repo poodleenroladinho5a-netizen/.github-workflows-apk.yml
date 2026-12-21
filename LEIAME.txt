@@ -1,0 +1,25 @@
+LOGIN COM GOOGLE + SMS + BÔNUS ÚNICO (Firebase)
+
+O app faz: entrar com Google -> confirmar o celular por SMS -> liberar 7 créditos
+UMA vez por número. Quem já usou o número não ganha de novo, nem com outro Google.
+O SMS é enviado pelo próprio Firebase (eu não envio SMS).
+
+1) console.firebase.google.com -> Adicionar projeto.
+2) Adicionar app Android, pacote: com.rotafacil.app
+   Informe o SHA-1 do certificado que assina o APK (o login Google só funciona com ele certo).
+3) Baixe o google-services.json e coloque dentro da pasta app/ antes de gerar o APK.
+4) Authentication -> Método de login: ligar "Google" e "Telefone".
+5) Firestore Database -> criar banco -> aba Regras -> colar:
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /bonus/{phone} {
+      allow get, create: if request.auth != null && request.auth.token.phone_number == phone;
+    }
+  }
+}
+
+CUSTO: o envio de SMS no Brasil pode exigir o plano Blaze (pago por uso) do Firebase.
+Sem o google-services.json o app abre em modo teste (botão "Entrar sem login").
+Trocar PIN e SECRET do painel em Repo.kt continua valendo.
